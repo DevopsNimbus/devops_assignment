@@ -1,0 +1,11 @@
+## max(docker_container_restart_count{service="weather-api"})
+   {} 7
+## sum by (action) (docker_container_events_total{service="weather-api"})
+   {'action': 'oom'} 6
+   {'action': 'die'} 7
+   {'action': 'start'} 7
+   {'action': 'kill'} 0
+## sum by (exit_code) (docker_container_exits_total{service="weather-api"})
+   {'exit_code': '137'} 7
+## max_over_time(container_memory_working_set_bytes{service="weather-api"}[15m]) / 2^20
+   {} 2.91796875

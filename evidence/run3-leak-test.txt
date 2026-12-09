@@ -1,0 +1,16 @@
+readings  json size  response              time      peak memory   memory now   restarts 
+2000      243 KB     HTTP 200              0.04s     34.4 MiB      34.1 MiB     13       
+2000      243 KB     HTTP 200              0.03s     45.8 MiB      45.5 MiB     13       
+2000      243 KB     HTTP 200              0.03s     46.0 MiB      42.1 MiB     13       
+2000      243 KB     HTTP 200              0.03s     46.0 MiB      35.2 MiB     13       
+2000      243 KB     HTTP 200              0.04s     55.0 MiB      54.8 MiB     13       
+2000      243 KB     HTTP 200              0.03s     55.3 MiB      47.8 MiB     13       
+2000      243 KB     HTTP 200              0.03s     55.3 MiB      45.6 MiB     13       
+2000      243 KB     HTTP 200              0.03s     55.3 MiB      39.2 MiB     13       
+2000      243 KB     HTTP 200              0.03s     55.3 MiB      34.5 MiB     13       
+2000      243 KB     HTTP 200              0.03s     55.3 MiB      39.5 MiB     13       
+2000      243 KB     HTTP 200              0.03s     55.4 MiB      55.0 MiB     13       
+2000      243 KB     HTTP 200              0.03s     55.5 MiB      45.6 MiB     13       
+2000      243 KB     HTTP 200              0.03s     55.5 MiB      34.5 MiB     13       
+2000      243 KB     HTTP 200              0.04s     55.5 MiB      53.1 MiB     13       
+2000      243 KB     HTTP 200              0.03s     55.5 MiB      36.1 MiB     13       

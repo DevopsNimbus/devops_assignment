@@ -1,0 +1,59 @@
+# Alerting rules. They are evaluated by Prometheus every 5s and shown on the
+# Grafana dashboard ("Active alerts") and at http://localhost:9090/alerts.
+# In production these would be routed through Alertmanager to Slack/PagerDuty;
+# that is deliberately left out to keep the stack small.
+groups:
+  - name: weather-api
+    rules:
+      - alert: ContainerOOMKilled
+        expr: increase(docker_container_events_total{action="oom"}[5m]) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.name }} was killed by the kernel OOM killer"
+          description: "{{ $value | printf \"%.0f\" }} OOM kill(s) in the last 5 minutes: the container exceeded its memory limit."
+
+      - alert: ContainerRestarting
+        expr: increase(docker_container_restart_count[5m]) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.name }} is restarting"
+          description: "Docker restarted it {{ $value | printf \"%.0f\" }} time(s) in the last 5 minutes."
+
+      - alert: ContainerCrashed
+        # Exit code 0 = clean stop; 143 = SIGTERM from `docker stop`.
+        expr: increase(docker_container_exits_total{exit_code!~"0|143"}[5m]) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.name }} exited with code {{ $labels.exit_code }}"
+          description: "137 = killed by SIGKILL (usually OOM), 2 = Go panic, 1 = fatal error."
+
+      - alert: ContainerMemoryNearLimit
+        expr: |
+          max by (name, service) (container_memory_working_set_bytes{name!=""})
+            / max by (name, service) (container_spec_memory_limit_bytes{name!=""} > 0) > 0.8
+        for: 5s
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.name }} is using {{ $value | humanizePercentage }} of its memory limit"
+          description: "Sustained usage near the limit means the next allocation may trigger the OOM killer."
+
+      - alert: ContainerDown
+        expr: docker_container_running{service="weather-api"} == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.name }} has not been running for 30s"
+
+      - alert: ContainerHighCPU
+        expr: sum by (name, service) (rate(container_cpu_usage_seconds_total{name!=""}[1m])) > 0.9
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.name }} is using {{ $value | printf \"%.2f\" }} CPU cores"
+
+      - alert: MonitoringTargetDown
+        expr: up == 0
+        for: 30s
+        labels: { severity: warning }
+        annotations:
+          summary: "Prometheus cannot scrape {{ $labels.job }}"

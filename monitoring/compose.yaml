@@ -1,0 +1,133 @@
+# Observability stack for the weather-api.
+#
+# Runs as its own Compose project ("monitoring") so the original application
+# compose.yaml in the repo root stays untouched. The stack observes containers
+# through the Docker host (cgroups, Docker socket, container log files), not by
+# being wired into the application.
+#
+#   cAdvisor ──────────────┐
+#   docker-state-exporter ─┼─► Prometheus ─┐
+#                          │               ├─► Grafana (dashboard + alerts)
+#   Alloy (container logs, ┴─► Loki ───────┘
+#          kernel log, load-test log)
+#
+# Only Grafana (3000) and Prometheus (9090) are published, and only on
+# 127.0.0.1 - reach them through an SSH tunnel, never via the public internet.
+
+name: monitoring
+
+x-defaults: &defaults
+  restart: unless-stopped
+  networks: [monitoring]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  # Per-container resource metrics (memory, CPU, network) read from cgroups.
+  cadvisor:
+    <<: *defaults
+    image: gcr.io/cadvisor/cadvisor:v0.55.1
+    privileged: true # needed to read cgroup stats of every container
+    devices: ["/dev/kmsg"]
+    command:
+      - --docker_only=true # only report Docker containers, not every systemd unit
+      - --housekeeping_interval=1s # sample every second so short memory spikes are visible
+      - --allow_dynamic_housekeeping=false # don't slow down sampling for idle containers
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.service,com.docker.compose.project
+      - --enable_metrics=cpu,memory,network,oom_event
+    volumes:
+      - /:/rootfs:ro
+      # Also provides /run/containerd/containerd.sock: Docker 29 uses the
+      # containerd image store, and cAdvisor >= 0.53 reads container metadata
+      # from containerd (v0.52 and older cannot see the containers at all).
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    mem_limit: 256m
+
+  # Restart count, exit codes and OOM/die events (see exporter.py for why).
+  docker-state-exporter:
+    <<: *defaults
+    image: python:3.12-alpine
+    command: ["python", "-u", "/app/exporter.py"]
+    volumes:
+      - ./docker-state-exporter/exporter.py:/app/exporter.py:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 64m
+
+  prometheus:
+    <<: *defaults
+    image: prom/prometheus:v3.5.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "${MONITORING_BIND_ADDRESS:-127.0.0.1}:9090:9090"
+    mem_limit: 512m
+    depends_on: [cadvisor, docker-state-exporter]
+
+  loki:
+    <<: *defaults
+    image: grafana/loki:3.5.3
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes:
+      - ./loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki-data:/loki
+    mem_limit: 512m
+
+  # Log collector: container stdout/stderr, host kernel log (OOM-killer
+  # messages) and the load-test output written by `make test`.
+  alloy:
+    <<: *defaults
+    image: grafana/alloy:v1.10.2
+    user: "0" # needs to read the Docker socket and /var/log/kern.log (root:adm)
+    command:
+      - run
+      - --storage.path=/var/lib/alloy/data
+      - --server.http.listen-addr=0.0.0.0:12345
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/log:/var/log/host:ro
+      - ../logs:/var/log/loadtest:ro
+      - alloy-data:/var/lib/alloy/data
+    mem_limit: 256m
+    depends_on: [loki]
+
+  grafana:
+    <<: *defaults
+    image: grafana/grafana:12.1.1
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in monitoring/.env (see .env.example)}
+      GF_AUTH_ANONYMOUS_ENABLED: "true" # evaluators can view without logging in...
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer # ...but cannot change anything
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/weather-api.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "${MONITORING_BIND_ADDRESS:-127.0.0.1}:3000:3000"
+    mem_limit: 256m
+    depends_on: [prometheus, loki]
+
+networks:
+  monitoring:
+
+volumes:
+  prometheus-data:
+  loki-data:
+  alloy-data:
+  grafana-data:

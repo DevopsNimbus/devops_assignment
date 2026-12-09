@@ -1,0 +1,87 @@
+TEST START 2026-12-09T11:19:44Z
+[INFO] Iteration 0: 5 readings
+[INFO] Response status: 200
+[INFO] Response body: {
+    "rain_probability": 0.005587051000000065,
+    "recommendation": "No rain expected",
+    "readings_count": 5
+}
+[INFO] Iteration 1: 10 readings
+[INFO] Response status: 200
+[INFO] Response body: {
+    "rain_probability": 0,
+    "recommendation": "No rain expected",
+    "readings_count": 10
+}
+[INFO] Iteration 2: 20 readings
+[INFO] Response status: 200
+[INFO] Response body: {
+    "rain_probability": 0.20105521275000118,
+    "recommendation": "No rain expected",
+    "readings_count": 20
+}
+[INFO] Iteration 3: 40 readings
+[INFO] Response status: 200
+[INFO] Response body: {
+    "rain_probability": 0.2611780720625,
+    "recommendation": "No rain expected",
+    "readings_count": 40
+}
+[INFO] Iteration 4: 80 readings
+[INFO] Response status: 200
+[INFO] Response body: {
+    "rain_probability": 0.3647164175781274,
+    "recommendation": "Possible showers - keep an eye on the sky",
+    "readings_count": 80
+}
+[INFO] Iteration 5: 160 readings
+[INFO] Response status: 200
+[INFO] Response body: {
+    "rain_probability": 0,
+    "recommendation": "No rain expected",
+    "readings_count": 160
+}
+[INFO] Iteration 6: 320 readings
+[INFO] Response status: 200
+[INFO] Response body: {
+    "rain_probability": 0.4270451210444349,
+    "recommendation": "Possible showers - keep an eye on the sky",
+    "readings_count": 320
+}
+[INFO] Iteration 7: 640 readings
+[INFO] Response status: 200
+[INFO] Response body: {
+    "rain_probability": 0.661012749732663,
+    "recommendation": "Rain likely - bring an umbrella",
+    "readings_count": 640
+}
+[INFO] Iteration 8: 1280 readings
+[INFO] Response status: 200
+[INFO] Response body: {
+    "rain_probability": 0.2419542413062498,
+    "recommendation": "No rain expected",
+    "readings_count": 1280
+}
+[INFO] Iteration 9: 2560 readings
+[INFO] Response status: 200
+[INFO] Response body: {
+    "rain_probability": 0.4975771395944641,
+    "recommendation": "Possible showers - keep an eye on the sky",
+    "readings_count": 2560
+}
+[INFO] Iteration 10: 5120 readings
+[ERROR] Unexpected error: Remote end closed connection without response
+[INFO] Iteration 11: 10240 readings
+[ERROR] Unexpected error: Remote end closed connection without response
+[INFO] Iteration 12: 20480 readings
+[ERROR] Unexpected error: Remote end closed connection without response
+[INFO] Iteration 13: 40960 readings
+[ERROR] Unexpected error: Remote end closed connection without response
+[INFO] Iteration 14: 81920 readings
+[ERROR] Unexpected error: Remote end closed connection without response
+[INFO] Iteration 15: 163840 readings
+[ERROR] Unexpected error: Remote end closed connection without response
+[INFO] Iteration 16: 327680 readings
+[ERROR] Unexpected error: Remote end closed connection without response
+[INFO] Iteration 17: 655360 readings
+[ERROR] Connection error — server may have crashed!

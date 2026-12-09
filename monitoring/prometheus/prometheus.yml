@@ -1,0 +1,32 @@
+# Prometheus pulls ("scrapes") metrics from the exporters on a fixed interval
+# and stores them as time series. A short interval matters here: the
+# weather-api can go from idle to OOM-killed in a couple of seconds.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: cadvisor            # memory / CPU / network per container
+    scrape_interval: 2s
+    static_configs:
+      - targets: ["cadvisor:8080"]
+    metric_relabel_configs:
+      # Friendlier label names for dashboards and alerts.
+      - source_labels: [container_label_com_docker_compose_service]
+        target_label: service
+      - source_labels: [container_label_com_docker_compose_project]
+        target_label: compose_project
+      - regex: container_label_com_docker_compose_(service|project)
+        action: labeldrop
+
+  - job_name: docker-state        # restart count, exit codes, OOM/die events
+    scrape_interval: 2s
+    static_configs:
+      - targets: ["docker-state-exporter:9417"]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

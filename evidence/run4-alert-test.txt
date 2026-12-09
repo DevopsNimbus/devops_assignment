@@ -1,0 +1,2 @@
+readings  json size  response              time      peak memory   memory now   restarts 
+3000      364 KB     RemoteDisconnected    0.08s     OOM-KILLED    -            14       

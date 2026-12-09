@@ -1,0 +1,73 @@
+// Grafana Alloy: collects logs and pushes them to Loki.
+// Three sources, each tagged with labels we can filter on in Grafana:
+//   job="docker"    stdout/stderr of every container (incl. weather-api)
+//   job="kernel"    host kernel log - the OOM killer writes its verdicts here
+//   job="load-test" output of test_endpoint.py when started via `make test`
+
+// ---------- 1. Container logs ----------
+discovery.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "5s"
+}
+
+discovery.relabel "containers" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "compose_project"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_log_stream"]
+    target_label  = "stream"
+  }
+  rule {
+    target_label = "job"
+    replacement  = "docker"
+  }
+}
+
+loki.source.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  targets          = discovery.docker.containers.targets
+  relabel_rules    = discovery.relabel.containers.rules
+  refresh_interval = "5s"
+  forward_to       = [loki.write.local.receiver]
+}
+
+// ---------- 2. Host kernel log (OOM killer messages) ----------
+local.file_match "kernel" {
+  path_targets = [{"__path__" = "/var/log/host/kern.log", "job" = "kernel"}]
+}
+
+loki.source.file "kernel" {
+  targets       = local.file_match.kernel.targets
+  tail_from_end = true
+  forward_to    = [loki.write.local.receiver]
+}
+
+// ---------- 3. Load-test client output ----------
+local.file_match "loadtest" {
+  path_targets = [{"__path__" = "/var/log/loadtest/*.log", "job" = "load-test"}]
+}
+
+loki.source.file "loadtest" {
+  targets    = local.file_match.loadtest.targets
+  forward_to = [loki.write.local.receiver]
+}
+
+// ---------- Destination ----------
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

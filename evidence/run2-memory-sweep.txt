@@ -1,0 +1,13 @@
+readings  json size  response              time      peak memory   memory now   restarts 
+250       30 KB      HTTP 200              0.00s     4.4 MiB       2.1 MiB      7        
+500       61 KB      HTTP 200              0.01s     4.6 MiB       4.3 MiB      7        
+1000      121 KB     HTTP 200              0.01s     10.5 MiB      10.3 MiB     7        
+1500      182 KB     HTTP 200              0.02s     20.8 MiB      20.5 MiB     7        
+2000      243 KB     HTTP 200              0.03s     34.5 MiB      34.3 MiB     7        
+2500      303 KB     HTTP 200              0.05s     56.3 MiB      56.1 MiB     7        
+2750      334 KB     RemoteDisconnected    0.03s     OOM-KILLED    -            8        
+3000      364 KB     RemoteDisconnected    0.08s     OOM-KILLED    -            9        
+3250      394 KB     RemoteDisconnected    0.08s     OOM-KILLED    -            10       
+3500      425 KB     RemoteDisconnected    0.08s     OOM-KILLED    -            11       
+4000      485 KB     RemoteDisconnected    0.08s     OOM-KILLED    -            12       
+5120      621 KB     RemoteDisconnected    0.08s     OOM-KILLED    -            13       
